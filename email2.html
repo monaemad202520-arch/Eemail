@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Gmail UI</title>
+
+<style>
+
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  font-family:Arial;
+}
+
+body{
+  background:#f1f5f9;
+  height:100vh;
+  overflow:hidden;
+}
+
+/* ===== TOP BAR ===== */
+
+.topbar{
+  width:100%;
+  height:70px;
+  background:white;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 20px;
+  box-shadow:0 2px 10px rgba(0,0,0,0.05);
+}
+
+.left-top,
+.right-top{
+  display:flex;
+  align-items:center;
+  gap:15px;
+}
+
+.logo{
+  font-size:25px;
+  font-weight:bold;
+  color:#ea4335;
+}
+
+.icon-btn{
+  width:42px;
+  height:42px;
+  border-radius:50%;
+  border:none;
+  cursor:pointer;
+  background:#f1f5f9;
+  font-size:18px;
+  transition:0.3s;
+}
+
+.icon-btn:hover{
+  background:#dbeafe;
+  transform:scale(1.05);
+}
+
+.search-box{
+  width:45%;
+  background:#e2e8f0;
+  padding:12px 18px;
+  border-radius:30px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+
+.search-box input{
+  border:none;
+  outline:none;
+  background:transparent;
+  width:100%;
+  font-size:15px;
+}
+
+/* ===== MAIN ===== */
+
+.main{
+  display:flex;
+  height:calc(100vh - 70px);
+}
+
+/* ===== SIDEBAR ===== */
+
+.sidebar{
+  width:260px;
+  background:white;
+  padding:20px;
+  overflow-y:auto;
+}
+
+.compose-btn{
+  background:#c2e7ff;
+  border:none;
+  padding:16px;
+  width:100%;
+  border-radius:18px;
+  cursor:pointer;
+  font-size:16px;
+  margin-bottom:20px;
+  transition:0.3s;
+}
+
+.compose-btn:hover{
+  transform:scale(1.02);
+}
+
+.menu-item{
+  padding:14px;
+  border-radius:14px;
+  margin-bottom:8px;
+  cursor:pointer;
+  transition:0.3s;
+}
+
+.menu-item:hover,
+.menu-item.active{
+  background:#dbeafe;
+}
+
+/* ===== EMAIL LIST ===== */
+
+.email-list{
+  width:420px;
+  background:#fff;
+  border-right:1px solid #ddd;
+  overflow-y:auto;
+}
+
+.email-item{
+  padding:18px;
+  border-bottom:1px solid #eee;
+  cursor:pointer;
+  transition:0.3s;
+}
+
+.email-item:hover{
+  background:#f8fafc;
+}
+
+.email-item.active{
+  background:#dbeafe;
+}
+
+.email-top{
+  display:flex;
+  justify-content:space-between;
+  margin-bottom:8px;
+}
+
+.email-name{
+  font-weight:bold;
+}
+
+.email-subject{
+  color:#0f172a;
+  margin-bottom:5px;
+}
+
+.email-preview{
+  color:#64748b;
+  font-size:14px;
+}
+
+/* ===== READER ===== */
+
+.reader{
+  flex:1;
+  background:#f8fafc;
+  padding:30px;
+  overflow-y:auto;
+}
+
+.reader-tools{
+  display:flex;
+  gap:10px;
+  margin-bottom:20px;
+}
+
+.reader-title{
+  font-size:30px;
+  margin-bottom:20px;
+}
+
+.sender-box{
+  background:white;
+  padding:15px;
+  border-radius:15px;
+  margin-bottom:20px;
+  box-shadow:0 2px 10px rgba(0,0,0,0.05);
+}
+
+.email-body{
+  background:white;
+  padding:25px;
+  border-radius:20px;
+  line-height:2;
+  box-shadow:0 2px 10px rgba(0,0,0,0.05);
+}
+
+/* ===== COMPOSE ===== */
+
+.compose-window{
+  width:500px;
+  height:550px;
+  background:white;
+  position:fixed;
+  left:30px;
+  bottom:20px;
+  border-radius:20px;
+  box-shadow:0 10px 40px rgba(0,0,0,0.2);
+  overflow:hidden;
+  display:none;
+  flex-direction:column;
+}
+
+.compose-header{
+  background:#0f172a;
+  color:white;
+  padding:15px;
+  display:flex;
+  justify-content:space-between;
+}
+
+.compose-body{
+  padding:15px;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  flex:1;
+}
+
+.compose-body input,
+.compose-body textarea{
+  border:none;
+  border-bottom:1px solid #ddd;
+  padding:12px;
+  outline:none;
+}
+
+.compose-body textarea{
+  flex:1;
+  resize:none;
+}
+
+.send-btn{
+  background:#2563eb;
+  color:white;
+  border:none;
+  padding:12px 20px;
+  border-radius:12px;
+  cursor:pointer;
+  width:150px;
+}
+
+.notification{
+  position:fixed;
+  top:90px;
+  left:50%;
+  transform:translateX(-50%);
+  background:#0f172a;
+  color:white;
+  padding:15px 25px;
+  border-radius:12px;
+  display:none;
+  z-index:999;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="notification" id="notification"></div>
+
+<!-- TOPBAR -->
+
+<div class="topbar">
+
+  <div class="right-top">
+    <button class="icon-btn" onclick="showMsg('📂 تم فتح القائمة')">☰</button>
+    <div class="logo">Gmail</div>
+  </div>
+
+  <div class="search-box">
+    🔍
+    <input type="text" placeholder="ابحث داخل البريد..." onkeyup="searchEmails(this.value)">
+  </div>
+
+  <div class="left-top">
+    <button class="icon-btn" onclick="showMsg('⚙️ الإعدادات')">⚙️</button>
+    <button class="icon-btn" onclick="showMsg('🔔 إشعارات جديدة')">🔔</button>
+    <button class="icon-btn" onclick="showMsg('👤 الحساب الشخصي')">👤</button>
+  </div>
+
+</div>
+
+<!-- MAIN -->
+
+<div class="main">
+
+  <!-- SIDEBAR -->
+
+  <div class="sidebar">
+
+    <button class="compose-btn" onclick="openCompose()">
+      ✏️ إنشاء رسالة
+    </button>
+
+    <div class="menu-item active"
+    onclick="changeMenu(this,'inbox')">
+      📥 الوارد
+    </div>
+
+    <div class="menu-item"
+    onclick="changeMenu(this,'starred')">
+      ⭐ المميزة
+    </div>
+
+    <div class="menu-item"
+    onclick="changeMenu(this,'sent')">
+      📤 المرسلة
+    </div>
+
+    <div class="menu-item"
+    onclick="changeMenu(this,'draft')">
+      📝 المسودات
+    </div>
+
+    <div class="menu-item"
+    onclick="changeMenu(this,'all')">
+      📂 كل الرسائل
+    </div>
+
+  </div>
+
+  <!-- EMAIL LIST -->
+
+  <div class="email-list">
+
+    <!-- INBOX -->
+
+    <div class="email-item active inbox"
+    onclick="openMail(this,
+    'مرحبًا بك في Gmail',
+    'فريق Gmail',
+    'أهلاً بك داخل تطبيق البريد الإلكتروني الذكي ✨')">
+
+      <div class="email-top">
+        <div class="email-name">Gmail Team</div>
+        <div>9:20 AM</div>
+      </div>
+
+      <div class="email-subject">مرحبًا بك في Gmail</div>
+      <div class="email-preview">
+        أهلاً بك داخل تطبيق البريد الإلكتروني...
+      </div>
+
+    </div>
+
+    <!-- STARRED -->
+
+    <div class="email-item starred"
+    onclick="openMail(this,
+    'رسالة مميزة',
+    'Smart City',
+    '⭐ هذه رسالة مميزة داخل النظام.')">
+
+      <div class="email-top">
+        <div class="email-name">Smart City</div>
+        <div>10:00 AM</div>
+      </div>
+
+      <div class="email-subject">رسالة مميزة</div>
+      <div class="email-preview">
+        هذه الرسالة موجودة بالمفضلة...
+      </div>
+
+    </div>
+
+    <!-- SENT -->
+
+    <div class="email-item sent"
+    onclick="openMail(this,
+    'تم إرسال المشروع',
+    'Mona',
+    '📤 تم إرسال المشروع بنجاح.')">
+
+      <div class="email-top">
+        <div class="email-name">Mona</div>
+        <div>Yesterday</div>
+      </div>
+
+      <div class="email-subject">تم إرسال المشروع</div>
+      <div class="email-preview">
+        تم إرسال المشروع للمعلمة...
+      </div>
+
+    </div>
+
+    <!-- DRAFT -->
+
+    <div class="email-item draft"
+    onclick="openMail(this,
+    'مسودة جديدة',
+    'Draft',
+    '📝 هذه رسالة محفوظة كمسودة.')">
+
+      <div class="email-top">
+        <div class="email-name">Draft</div>
+        <div>1:00 PM</div>
+      </div>
+
+      <div class="email-subject">مسودة جديدة</div>
+      <div class="email-preview">
+        رسالة لم يتم إرسالها بعد...
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- READER -->
+
+  <div class="reader">
+
+    <div class="reader-tools">
+
+      <button class="icon-btn"
+      onclick="showMsg('⭐ تمت إضافة الرسالة للمفضلة')">
+      ⭐
+      </button>
+
+      <button class="icon-btn"
+      onclick="showMsg('🗑️ تم حذف الرسالة')">
+      🗑️
+      </button>
+
+      <button class="icon-btn"
+      onclick="showMsg('↩️ تم الرد على الرسالة')">
+      ↩️
+      </button>
+
+      <button class="icon-btn"
+      onclick="showMsg('📤 تم تحويل الرسالة')">
+      📤
+      </button>
+
+    </div>
+
+    <div class="reader-title" id="mailTitle">
+      مرحبًا بك في Gmail
+    </div>
+
+    <div class="sender-box" id="mailSender">
+      من: فريق Gmail
+    </div>
+
+    <div class="email-body" id="mailBody">
+      أهلاً بك داخل تطبيق البريد الإلكتروني الذكي ✨
+    </div>
+
+  </div>
+
+</div>
+
+<!-- COMPOSE WINDOW -->
+
+<div class="compose-window" id="composeWindow">
+
+  <div class="compose-header">
+    <span>رسالة جديدة</span>
+
+    <button class="icon-btn"
+    onclick="closeCompose()">
+    ✖
+    </button>
+  </div>
+
+  <div class="compose-body">
+
+    <input type="text" placeholder="إلى">
+
+    <input type="text" placeholder="الموضوع">
+
+    <textarea placeholder="اكتب رسالتك هنا..."></textarea>
+
+    <button class="send-btn"
+    onclick="sendMail()">
+      إرسال 🚀
+    </button>
+
+  </div>
+
+</div>
+
+<script>
+
+/* ===== NOTIFICATION ===== */
+
+function showMsg(text){
+
+  let box = document.getElementById('notification');
+
+  box.innerHTML = text;
+
+  box.style.display='block';
+
+  setTimeout(()=>{
+    box.style.display='none';
+  },2000);
+
+}
+
+/* ===== OPEN MAIL ===== */
+
+function openMail(element,title,sender,body){
+
+  document.querySelectorAll('.email-item').forEach(item=>{
+    item.classList.remove('active');
+  });
+
+  element.classList.add('active');
+
+  document.getElementById('mailTitle').innerHTML = title;
+  document.getElementById('mailSender').innerHTML = "من: " + sender;
+  document.getElementById('mailBody').innerHTML = body;
+
+}
+
+/* ===== MENU FILTER ===== */
+
+function changeMenu(element,type){
+
+  document.querySelectorAll('.menu-item').forEach(item=>{
+    item.classList.remove('active');
+  });
+
+  element.classList.add('active');
+
+  let emails = document.querySelectorAll('.email-item');
+
+  emails.forEach(email=>{
+
+    email.style.display='none';
+
+    if(type === 'all'){
+      email.style.display='block';
+    }
+
+    else if(email.classList.contains(type)){
+      email.style.display='block';
+    }
+
+  });
+
+}
+
+/* ===== SEARCH ===== */
+
+function searchEmails(value){
+
+  let items = document.querySelectorAll('.email-item');
+
+  items.forEach(item=>{
+
+    if(item.innerText.toLowerCase().includes(value.toLowerCase())){
+      item.style.display='block';
+    }
+
+    else{
+      item.style.display='none';
+    }
+
+  });
+
+}
+
+/* ===== COMPOSE ===== */
+
+function openCompose(){
+  document.getElementById('composeWindow').style.display='flex';
+}
+
+function closeCompose(){
+  document.getElementById('composeWindow').style.display='none';
+}
+
+function sendMail(){
+
+  showMsg('✅ تم إرسال الرسالة بنجاح');
+
+  closeCompose();
+
+}
+
+</script>
+
+</body>
+</html>
